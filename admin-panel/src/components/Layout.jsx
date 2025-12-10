@@ -1,7 +1,8 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Smartphone, FileText, Bell, LogOut, Droplets } from 'lucide-react';
+import { LayoutDashboard, Users, Smartphone, FileText, Bell, LogOut, Droplets, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 const Sidebar = () => {
     const { logout } = useAuth();
@@ -47,7 +48,8 @@ const Sidebar = () => {
                 ))}
             </nav>
 
-            <div className="p-4 border-t border-slate-800">
+            <div className="p-4 border-t border-slate-800 space-y-2">
+                <ThemeToggle />
                 <button
                     onClick={handleLogout}
                     className="flex w-full items-center gap-3 px-4 py-3 text-red-400 hover:bg-slate-800 rounded-lg transition-colors"
@@ -60,9 +62,23 @@ const Sidebar = () => {
     );
 };
 
+const ThemeToggle = () => {
+    const { theme, toggleTheme } = useTheme();
+
+    return (
+        <button
+            onClick={toggleTheme}
+            className="flex w-full items-center gap-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-lg transition-colors"
+        >
+            {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+            <span className="font-medium">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+        </button>
+    );
+};
+
 const Layout = () => {
     return (
-        <div className="flex bg-gray-50 min-h-screen">
+        <div className="flex bg-slate-50 dark:bg-slate-950 min-h-screen transition-colors duration-200">
             <Sidebar />
             <main className="flex-1 ml-64 p-8">
                 <div className="max-w-7xl mx-auto">

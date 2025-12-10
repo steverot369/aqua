@@ -22,17 +22,17 @@ router.use(authenticateToken, requireAdmin);
 // Dashboard Stats
 router.get('/stats', async (req, res) => {
     try {
-        const users = await User.findAll();
-        const devices = await Device.findAll();
-        const alerts = await Alert.getAll(100);
+        const { users, total: totalUsers } = await User.findAll();
+        const { devices, total: totalDevices } = await Device.findAll();
+        const { total: totalAlerts } = await Alert.getAll(1); // Fetch small amount just for total count
 
         const activeDevices = devices.filter(d => d.status === 'online').length;
 
         res.json({
-            totalUsers: users.length,
-            totalDevices: devices.length,
+            totalUsers,
+            totalDevices,
             activeDevices,
-            totalAlerts: alerts.length
+            totalAlerts
         });
     } catch (error) {
         console.error(error);
@@ -43,8 +43,21 @@ router.get('/stats', async (req, res) => {
 // --- User Management ---
 router.get('/users', async (req, res) => {
     try {
-        const users = await User.findAll();
-        res.json(users);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const offset = (page - 1) * limit;
+
+        const { users, total } = await User.findAll(limit, offset);
+
+        res.json({
+            data: users,
+            meta: {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         res.status(500).json({ error: 'Server error' });
     }
@@ -64,6 +77,26 @@ router.post('/users', async (req, res) => {
     }
 });
 
+router.put('/users/:id', async (req, res) => {
+    try {
+        const { name, role, password } = req.body;
+        let updateData = { name, role };
+
+        if (password && password.trim() !== '') {
+            const salt = await bcrypt.genSalt(10);
+            updateData.password = await bcrypt.hash(password, salt);
+        }
+
+        const updatedUser = await User.update(req.params.id, updateData);
+        if (!updatedUser) return res.status(404).json({ error: 'User not found or no changes' });
+
+        res.json(updatedUser);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Server error' });
+    }
+});
+
 router.delete('/users/:id', async (req, res) => {
     try {
         await User.delete(req.params.id);
@@ -76,8 +109,21 @@ router.delete('/users/:id', async (req, res) => {
 // --- Device Management ---
 router.get('/devices', async (req, res) => {
     try {
-        const devices = await Device.findAll();
-        res.json(devices);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const offset = (page - 1) * limit;
+
+        const { devices, total } = await Device.findAll(limit, offset);
+
+        res.json({
+            data: devices,
+            meta: {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         res.status(500).json({ error: 'Server error' });
     }
@@ -86,15 +132,24 @@ router.get('/devices', async (req, res) => {
 // Create new device (unassigned initially or assigned if userId provided)
 router.post('/devices', async (req, res) => {
     try {
-        const { deviceId, name, location, userId } = req.body;
+        const { deviceId, name, location, userId, model, firmwareVersion } = req.body;
         // If userId is not provided, we might need to handle NULL in DB or pass a default?
         // Schema says user_id REFERENCES users, doesn't say NOT NULL.
         // Device.create expects userId. If we want unassigned, we might need to adjust Model or pass null.
-        const newDevice = await Device.create(userId || null, deviceId, name, location);
+        const newDevice = await Device.create(userId || null, deviceId, name, location, model, firmwareVersion);
         res.status(201).json(newDevice);
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: error.message });
+    }
+});
+
+router.put('/devices/:id', async (req, res) => {
+    try {
+        const updatedDevice = await Device.update(req.params.id, req.body);
+        res.json(updatedDevice);
+    } catch (error) {
+        res.status(500).json({ error: 'Server error' });
     }
 });
 
@@ -120,8 +175,21 @@ router.delete('/devices/:id', async (req, res) => {
 // --- Logs & Alerts ---
 router.get('/logs', async (req, res) => {
     try {
-        const logs = await WaterLog.getAll(200);
-        res.json(logs);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
+
+        const { logs, total } = await WaterLog.getAll(limit, offset);
+
+        res.json({
+            data: logs,
+            meta: {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         res.status(500).json({ error: 'Server error' });
     }
@@ -129,8 +197,21 @@ router.get('/logs', async (req, res) => {
 
 router.get('/alerts', async (req, res) => {
     try {
-        const alerts = await Alert.getAll(100);
-        res.json(alerts);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const offset = (page - 1) * limit;
+
+        const { alerts, total } = await Alert.getAll(limit, offset);
+
+        res.json({
+            data: alerts,
+            meta: {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         res.status(500).json({ error: 'Server error' });
     }
