@@ -1,0 +1,33 @@
+### 1. Register a new user
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test User",
+  "email": "test@example.com",
+  "password": "password123"
+}
+
+### 2. Login (Copy the 'token' from response to use in Step 3)
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "password123"
+}
+
+### 3. Add a Device (Replace YOUR_TOKEN_HERE with token from Login)
+POST http://localhost:3000/api/device/add
+Content-Type: application/json
+Authorization: Bearer YOUR_TOKEN_HERE
+
+{
+  "device_id": "ESP32_001",
+  "name": "Home Well Pump",
+  "location": "Backyard"
+}
+
+### 4. List My Devices (Replace YOUR_TOKEN_HERE)
+GET http://localhost:3000/api/device/
+Authorization: Bearer YOUR_TOKEN_HERE
